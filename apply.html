@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ne">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Apply Online – Al Ruwad KBN</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap">
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="apply">
+<div id="site-header"></div>
+<div class="page-head"><div class="container"><h1 data-i18n="ap_h"></h1><p data-i18n="ap_p"></p></div></div>
+<section class="block" style="padding-top:36px">
+<div class="container two">
+  <div class="card">
+    <p class="notice" data-i18n="ap_warn"></p>
+    <p class="notice" id="notconf" style="display:none;margin-top:12px" data-i18n="ap_notconf"></p>
+    <form id="appForm" novalidate>
+      <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <div class="row">
+        <div><label for="name"><span data-i18n="l_name"></span> <span class="req">*</span></label><input id="name" name="full_name" required autocomplete="name"></div>
+        <div><label for="phone"><span data-i18n="l_phone"></span> <span class="req">*</span></label><input id="phone" name="phone" type="tel" required placeholder="+977 98XXXXXXXX" autocomplete="tel"></div>
+      </div>
+      <div class="row">
+        <div><label for="email"><span data-i18n="l_email"></span> <span class="req">*</span></label><input id="email" name="email" type="email" required autocomplete="email"></div>
+        <div><label for="pw"><span data-i18n="l_pw"></span> <span class="req">*</span></label><input id="pw" name="password" type="password" minlength="8" required autocomplete="new-password"></div>
+      </div>
+      <div class="row">
+        <div><label for="nat"><span data-i18n="l_nat"></span> <span class="req">*</span></label><input id="nat" name="nationality" required value="Nepali"></div>
+        <div><label for="job"><span data-i18n="l_job"></span> <span class="req">*</span></label><select id="job" name="job_id" required></select></div>
+      </div>
+      <div class="row">
+        <div><label for="country" data-i18n="l_country"></label><input id="country" name="current_country"></div>
+        <div><label for="city" data-i18n="l_city"></label><input id="city" name="current_city"></div>
+      </div>
+      <label for="edu" data-i18n="l_edu"></label><textarea id="edu" name="education" rows="2"></textarea>
+      <label for="exp" data-i18n="l_exp"></label><textarea id="exp" name="experience" rows="3"></textarea>
+      <div class="row">
+        <div><label for="skills" data-i18n="l_skills"></label><input id="skills" name="skills"></div>
+        <div><label for="sal" data-i18n="l_salary"></label><input id="sal" name="expected_salary"></div>
+      </div>
+      <label for="cv"><span data-i18n="l_cv"></span> <span class="req">*</span></label>
+      <input id="cv" name="cv" type="file" accept=".pdf,.doc,.docx" required>
+      <p class="hint"><span data-i18n="cv_hint"></span> <span id="mb"></span> MB</p>
+      <label style="display:flex;gap:10px;align-items:flex-start;font-weight:400;margin-top:18px"><input id="consent" type="checkbox" style="width:auto;margin-top:5px" required><span data-i18n="l_consent"></span></label>
+      <div style="margin-top:20px"><button class="btn" id="sub" type="submit" data-i18n="submit_app"></button></div>
+      <div class="msg" id="msg" role="status"></div>
+    </form>
+  </div>
+
+  <aside class="card" id="track">
+    <h2 class="sec-title" style="font-size:1.25rem" data-i18n="track_t"></h2>
+    <form id="trackForm" novalidate>
+      <label for="tref" data-i18n="track_ref"></label><input id="tref" required>
+      <label for="temail" data-i18n="l_email"></label><input id="temail" type="email" required>
+      <div style="margin-top:16px"><button class="btn navy" type="submit" data-i18n="track_b"></button></div>
+      <div class="msg" id="tmsg" role="status"></div>
+    </form>
+    <p style="margin-top:18px"><a class="btn red" href="interview.html" data-i18n="nav_interview"></a></p>
+  </aside>
+</div>
+</section>
+<div id="site-footer"></div>
+<script src="assets/config.js"></script>
+<script src="assets/app.js"></script>
+<script>
+const C=window.ALRUWAD, qs=new URLSearchParams(location.search);
+let jobs=[];
+document.getElementById('mb').textContent=C.MAX_CV_MB;
+function fillJobs(){
+  const s=document.getElementById('job'), cur=s.value||qs.get('job')||'';
+  s.innerHTML=`<option value="">${t('l_job_any')}</option><option value="general">${t('l_job_general')}</option>`+
+    jobs.map(j=>`<option value="${esc(j.id)}">${esc(j.title)}${j.location?' – '+esc(j.location):''}</option>`).join('');
+  s.value=cur;
+}
+function show(el,cls,text){el.className='msg '+cls;el.textContent=text}
+document.addEventListener('ready',async()=>{
+  if(!C.API_BASE){document.getElementById('notconf').style.display='block';document.getElementById('sub').disabled=true}
+  const r=await api('/jobs'); if(r.ok&&Array.isArray(r.data))jobs=r.data;
+  fillJobs();
+});
+document.addEventListener('langchange',fillJobs);
+
+document.getElementById('appForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const f=e.target, msg=document.getElementById('msg'), btn=document.getElementById('sub');
+  if(f.website.value) return; // spam honeypot
+  if(!f.checkValidity()||!document.getElementById('consent').checked){f.reportValidity();return show(msg,'err',t('err_required'))}
+  const file=f.cv.files[0];
+  if(!/\.(pdf|docx?)$/i.test(file.name)) return show(msg,'err',t('err_cv_type'));
+  if(file.size>C.MAX_CV_MB*1024*1024) return show(msg,'err',t('err_cv_size'));
+  btn.disabled=true; btn.textContent=t('submit_wait');
+  const r=await api('/applications',{method:'POST',body:new FormData(f)});
+  btn.disabled=!C.API_BASE; btn.textContent=t('submit_app');
+  if(r.ok){show(msg,'ok',t('ok_app')+' '+(r.data&&r.data.reference||'')); f.reset()}
+  else show(msg,'err',t('err_generic'));
+});
+
+document.getElementById('trackForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const m=document.getElementById('tmsg');
+  const ref=document.getElementById('tref').value.trim(), em=document.getElementById('temail').value.trim();
+  if(!ref||!em) return show(m,'err',t('err_required'));
+  const r=await api('/applications/status?ref='+encodeURIComponent(ref)+'&email='+encodeURIComponent(em));
+  if(r.ok&&r.data&&r.data.status) show(m,'ok',r.data.status);
+  else if(r.notConfigured) show(m,'err',t('ap_notconf'));
+  else show(m,'err',r.status===404?t('track_none'):t('err_generic'));
+});
+</script>
+</body>
+</html>

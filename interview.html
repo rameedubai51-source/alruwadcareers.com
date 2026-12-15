@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ne">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Book Online Interview – Al Ruwad KBN</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap">
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="interview">
+<div id="site-header"></div>
+<div class="page-head"><div class="container"><h1 data-i18n="iv_h"></h1><p data-i18n="iv_p"></p></div></div>
+<section class="block" style="padding-top:36px">
+<div class="container two">
+  <div class="card">
+    <p class="notice" id="notconf" style="display:none;margin-bottom:12px" data-i18n="iv_notconf"></p>
+    <form id="ivForm" novalidate>
+      <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <div class="row">
+        <div><label for="ref"><span data-i18n="iv_ref"></span> <span class="req">*</span></label><input id="ref" name="reference" required></div>
+        <div><label for="email"><span data-i18n="l_email"></span> <span class="req">*</span></label><input id="email" name="email" type="email" required></div>
+      </div>
+      <p class="hint"><span data-i18n="iv_ref_hint"></span> <a href="apply.html" style="color:var(--green);font-weight:600" data-i18n="iv_need_apply"></a></p>
+      <label data-i18n="iv_slots"></label>
+      <div class="slots" id="slots" role="group"></div>
+      <div style="margin-top:20px"><button class="btn red" id="sub" type="submit" data-i18n="iv_book"></button></div>
+      <div class="msg" id="msg" role="status"></div>
+    </form>
+  </div>
+  <aside class="card">
+    <h2 class="sec-title" style="font-size:1.25rem" data-i18n="iv_side_t"></h2>
+    <ol style="padding-left:20px;display:grid;gap:8px;color:var(--muted)">
+      <li data-i18n="iv_side_1"></li><li data-i18n="iv_side_2"></li><li data-i18n="iv_side_3"></li><li data-i18n="iv_side_4"></li>
+    </ol>
+    <p class="legal">Asia/Dubai (UTC+4) · Asia/Kathmandu (UTC+5:45)</p>
+  </aside>
+</div>
+</section>
+<div id="site-footer"></div>
+<script src="assets/config.js"></script>
+<script src="assets/app.js"></script>
+<script>
+const C=window.ALRUWAD;
+let slots=[], chosen=null, loaded=false;
+function show(cls,text){const m=document.getElementById('msg');m.className='msg '+cls;m.textContent=text}
+function renderSlots(){
+  const box=document.getElementById('slots');
+  if(!C.API_BASE){box.innerHTML='';return}
+  if(loaded&&!slots.length){box.innerHTML=`<p class="hint">${t('iv_noslots')}</p>`;return}
+  box.innerHTML=slots.map(s=>{const x=fmtBoth(s.start);
+    return `<button type="button" class="slot" data-id="${esc(s.id)}" aria-pressed="${s.id===chosen}"><b>${t('iv_uae')}: ${esc(x.uae)}</b>${t('iv_nepal')}: ${esc(x.nepal)}</button>`}).join('');
+  box.querySelectorAll('.slot').forEach(b=>b.onclick=()=>{chosen=b.dataset.id;renderSlots()});
+}
+async function loadSlots(){
+  const r=await api('/interview-slots');
+  if(r.ok&&Array.isArray(r.data))slots=r.data;
+  loaded=true; renderSlots();
+}
+document.addEventListener('ready',()=>{
+  if(!C.API_BASE){document.getElementById('notconf').style.display='block';document.getElementById('sub').disabled=true}
+  else loadSlots();
+});
+document.addEventListener('langchange',renderSlots);
+document.getElementById('ivForm').addEventListener('submit',async e=>{
+  e.preventDefault(); const f=e.target;
+  if(f.website.value) return;
+  if(!f.checkValidity()){f.reportValidity();return show('err',t('err_required'))}
+  if(!chosen) return show('err',t('iv_pick'));
+  const r=await api('/interviews',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({reference:f.reference.value.trim(),email:f.email.value.trim(),slot_id:chosen})});
+  if(r.ok){show('ok',t('iv_ok'));chosen=null;loadSlots()}
+  else if(r.status===409){show('err',t('iv_taken'));chosen=null;loadSlots()}
+  else show('err',t('err_generic'));
+});
+</script>
+</body>
+</html>

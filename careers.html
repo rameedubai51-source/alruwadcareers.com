@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ne">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>रोजगारीका अवसरहरू – Al Ruwad KBN Careers</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap">
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="careers">
+<div id="site-header"></div>
+<div class="page-head"><div class="container"><h1 data-i18n="car_h"></h1><p data-i18n="car_p"></p></div></div>
+<section class="block" style="padding-top:36px">
+  <div class="container">
+    <div class="filters" id="filters" role="group"></div>
+    <div id="jobs" aria-live="polite"></div>
+  </div>
+</section>
+<div id="site-footer"></div>
+<script src="assets/config.js"></script>
+<script src="assets/app.js"></script>
+<script>
+const CATS=['all','hospitality','construction','cleaning','driving','security','technical','office','other'];
+let JOBS=null, cat='all', state='loading';
+async function load(){
+  // Jobs come only from the backend (admin-published). Without a backend there are none to show.
+  const r = await api('/jobs');
+  if(r.notConfigured){JOBS=[];state='ok'}
+  else if(r.ok && Array.isArray(r.data)){JOBS=r.data;state='ok'}
+  else state='error';
+  render();
+}
+function render(){
+  const f=document.getElementById('filters');
+  f.innerHTML=CATS.map(c=>`<button class="chip" data-c="${c}" aria-pressed="${c===cat}">${t('f_'+c)}</button>`).join('');
+  f.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{cat=b.dataset.c;render()});
+  const box=document.getElementById('jobs');
+  if(state==='loading'){box.innerHTML=`<p>${t('car_loading')}</p>`;return}
+  if(state==='error'){box.innerHTML=`<div class="msg err">${t('car_error')}</div>`;return}
+  const list=JOBS.filter(j=>cat==='all'||j.category===cat);
+  if(!list.length){
+    box.innerHTML=`<div class="empty"><p style="font-size:1.1rem;margin-bottom:16px">${t('car_empty')}</p><a class="btn" href="apply.html">${t('car_empty_b')}</a></div>`;return}
+  const row=(k,v)=>v?`<span><b>${t(k)}:</b> ${esc(v)}</span>`:'';
+  box.innerHTML=list.map(j=>`<article class="job"><h3>${esc(j.title)}</h3>
+    <div class="meta">${row('j_loc',j.location)}${row('j_exp',j.experience)}${row('j_edu',j.education)}${row('j_sal',j.salary)}${row('j_hours',j.hours)}${row('j_vac',j.vacancies)}${row('j_dead',j.deadline)}</div>
+    <p>${esc(j.description)}</p>
+    ${j.skills?`<p class="hint">${esc(j.skills)}</p>`:''}
+    <div><a class="btn" href="apply.html?job=${encodeURIComponent(j.id)}">${t('j_apply')}</a></div></article>`).join('');
+}
+document.addEventListener('langchange',()=>{if(JOBS||state!=='loading')render()});
+document.addEventListener('ready',load);
+</script>
+</body>
+</html>
