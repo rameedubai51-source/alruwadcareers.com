@@ -128,7 +128,7 @@ function layout(){
   document.getElementById('site-header').innerHTML = `
   <header class="site-header"><div class="container nav">
     <a class="brand" href="index.html"><img src="assets/logo.png" alt="Al Ruwad KBN logo" width="44" height="44"><span>AL RUWAD KBN<small>HUMAN RESOURCES LLC</small></span></a>
-    <button class="menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false">☰</button>
+    <button class="menu-btn" id="menuBtn" type="button" aria-label="Menu" aria-controls="navLinks" aria-expanded="false">☰</button>
     <nav class="nav-links" id="navLinks" aria-label="Main">
       ${nav.map(n=>`<a href="${n[0]}" class="${n[2]===page?'active':''}" data-i18n="${n[1]}"></a>`).join('')}
       <a class="cta" href="apply.html" data-i18n="nav_cta"></a>
@@ -137,7 +137,7 @@ function layout(){
   document.getElementById('site-footer').innerHTML = `
   <footer><div class="container"><div class="fgrid">
     <div><div class="brand"><img src="assets/logo.png" alt="" width="44" height="44"><span>AL RUWAD KBN<small>HUMAN RESOURCES LLC</small></span></div>
-      <p style="margin-top:10px;font-weight:700;letter-spacing:.05em;font-size:.82rem" data-i18n="foot_tag"></p></div>
+      <p class="foot-tag" data-i18n="foot_tag"></p></div>
     <div><h4 data-i18n="foot_links"></h4><ul>${nav.map(n=>`<li><a href="${n[0]}" data-i18n="${n[1]}"></a></li>`).join('')}</ul></div>
     <div><h4 data-i18n="foot_contact"></h4><ul>
       <li><a href="tel:${C.PHONE_TEL}">${C.PHONE_DISPLAY}</a></li>
@@ -146,7 +146,12 @@ function layout(){
     <p class="copy" data-i18n="foot_lic"></p></div></footer>`;
   document.querySelectorAll('.lang button').forEach(b=>b.addEventListener('click',()=>setLang(b.dataset.l)));
   const mb=document.getElementById('menuBtn'), nl=document.getElementById('navLinks');
-  mb.addEventListener('click',()=>{const o=nl.classList.toggle('open');mb.setAttribute('aria-expanded',o)});
+  const setMenu=o=>{nl.classList.toggle('open',o);mb.setAttribute('aria-expanded',o);mb.textContent=o?'✕':'☰'};
+  mb.addEventListener('click',()=>setMenu(!nl.classList.contains('open')));
+  nl.addEventListener('click',e=>{if(e.target.closest('a'))setMenu(false)});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&nl.classList.contains('open')){setMenu(false);mb.focus()}});
+  document.addEventListener('click',e=>{if(nl.classList.contains('open')&&!e.target.closest('.site-header'))setMenu(false)});
+  window.matchMedia('(min-width:961px)').addEventListener('change',e=>{if(e.matches)setMenu(false)});
 }
 
 /* API helper – returns {ok,data,status}; never fabricates results */
